@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Habits — Daily Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0f0f11;
+      --surface: #1a1a1f;
+      --surface2: #222228;
+      --border: rgba(255,255,255,0.07);
+      --border-hover: rgba(255,255,255,0.13);
+      --text: #f0ede8;
+      --text-muted: #7a7885;
+      --text-subtle: #4a4858;
+      --accent: #c8f27a;
+      --accent-dim: rgba(200,242,122,0.12);
+      --accent-text: #1a2a00;
+      --red: #ff6b6b;
+      --amber: #f5a623;
+      --blue: #6eb5ff;
+      --purple: #b794f4;
+      --teal: #4fd1c5;
+      --radius: 14px;
+      --radius-sm: 8px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* GRID BG */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(200,242,122,0.02) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(200,242,122,0.02) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .app {
+      position: relative;
+      z-index: 1;
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 0 16px 100px;
+    }
+
+    /* HEADER */
+    .header {
+      padding: 48px 0 24px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+
+    .header-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    .app-title {
+      font-family: 'DM Serif Display', serif;
+      font-size: 32px;
+      font-weight: 400;
+      line-height: 1.1;
+      color: var(--text);
+    }
+
+    .app-title span {
+      color: var(--accent);
+    }
+
+    .date-pill {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 100px;
+      padding: 6px 14px;
+      font-size: 12px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      margin-top: 4px;
+    }
+
+    /* STATS ROW */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .stat-card.highlight {
+      border-color: rgba(200,242,122,0.25);
+      background: linear-gradient(135deg, #1a2a0a 0%, var(--surface) 60%);
+    }
+
+    .stat-label {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      margin-bottom: 6px;
+    }
+
+    .stat-val {
+      font-family: 'DM Serif Display', serif;
+      font-size: 34px;
+      line-height: 1;
+      color: var(--text);
+    }
+
+    .stat-card.highlight .stat-val {
+      color: var(--accent);
+    }
+
+    .stat-sub {
+      font-size: 12px;
+      color: var(--text-subtle);
+      margin-top: 4px;
+    }
+
+    /* PROGRESS BAR */
+    .progress-section {
+      margin-bottom: 28px;
+    }
+
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .progress-title {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .progress-count {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .bar-track {
+      height: 6px;
+      background: var(--surface2);
+      border-radius: 100px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 100px;
+      background: linear-gradient(90deg, #8bc34a, var(--accent));
+      transition: width 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* WEEK VIEW */
+    .week-section {
+      margin-bottom: 28px;
+    }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-subtle);
+      margin-bottom: 12px;
+    }
+
+    .week-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+    }
+
+    .week-day {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .week-day-name {
+      font-size: 10px;
+      color: var(--text-subtle);
+      font-weight: 500;
+    }
+
+    .week-day.today .week-day-name {
+      color: var(--accent);
+    }
+
+    .week-pip {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-subtle);
+      transition: all 0.2s;
+    }
+
+    .week-day.today .week-pip {
+      border-color: rgba(200,242,122,0.3);
+    }
+
+    .week-pip.full { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+    .week-pip.high { background: rgba(200,242,122,0.4); color: var(--accent); border-color: rgba(200,242,122,0.3); }
+    .week-pip.mid { background: rgba(200,242,122,0.15); color: var(--text-muted); border-color: rgba(200,242,122,0.15); }
+
+    /* HABITS */
+    .habits-section { margin-bottom: 16px; }
+
+    .habits-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .add-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--accent);
+      color: var(--accent-text);
+      border: none;
+      border-radius: 100px;
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: 'DM Sans', sans-serif;
+      transition: all 0.15s;
+    }
+
+    .add-btn:hover { transform: translateY(-1px); filter: brightness(1.05); }
+    .add-btn:active { transform: scale(0.97); }
+
+    .habits-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .habit-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      cursor: pointer;
+      transition: all 0.2s;
+      position: relative;
+      overflow: hidden;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    .habit-card::before {
+      content: '';
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 3px;
+      border-radius: 2px 0 0 2px;
+    }
+
+    .habit-card:hover { border-color: var(--border-hover); }
+    .habit-card:active { transform: scale(0.99); }
+
+    .habit-card.done {
+      border-color: rgba(200,242,122,0.15);
+      background: linear-gradient(135deg, rgba(200,242,122,0.05) 0%, var(--surface) 70%);
+    }
+
+    .check-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 1.5px solid var(--border-hover);
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: all 0.2s;
+    }
+
+    .habit-card.done .check-btn {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .check-svg { display: none; }
+    .habit-card.done .check-svg { display: block; }
+
+    .habit-body { flex: 1; min-width: 0; }
+
+    .habit-name {
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--text);
+      transition: color 0.2s;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .habit-card.done .habit-name {
+      color: var(--text-muted);
+      text-decoration: line-through;
+    }
+
+    .habit-meta {
+      font-size: 12px;
+      color: var(--text-subtle);
+      margin-top: 3px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .habit-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .streak-badge {
+      font-size: 11px;
+      font-weight: 600;
+      background: rgba(245,166,35,0.15);
+      color: var(--amber);
+      padding: 3px 8px;
+      border-radius: 100px;
+    }
+
+    .del-btn {
+      background: none;
+      border: none;
+      color: var(--text-subtle);
+      font-size: 18px;
+      cursor: pointer;
+      line-height: 1;
+      padding: 2px;
+      opacity: 0;
+      transition: opacity 0.15s, color 0.15s;
+    }
+
+    .habit-card:hover .del-btn { opacity: 1; }
+    .del-btn:hover { color: var(--red); }
+
+    .empty-state {
+      text-align: center;
+      padding: 48px 16px;
+      color: var(--text-subtle);
+    }
+
+    .empty-icon {
+      font-size: 40px;
+      margin-bottom: 12px;
+      opacity: 0.4;
+    }
+
+    .empty-title {
+      font-size: 16px;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .empty-sub { font-size: 13px; }
+
+    /* MODAL */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.6);
+      z-index: 100;
+      align-items: flex-end;
+      justify-content: center;
+      backdrop-filter: blur(4px);
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-sheet {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px 24px 0 0;
+      padding: 24px 20px 40px;
+      width: 100%;
+      max-width: 480px;
+      animation: slideUp 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(100%); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .modal-handle {
+      width: 36px;
+      height: 4px;
+      background: var(--border-hover);
+      border-radius: 100px;
+      margin: 0 auto 20px;
+    }
+
+    .modal-title {
+      font-family: 'DM Serif Display', serif;
+      font-size: 22px;
+      margin-bottom: 20px;
+    }
+
+    .field-label {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .text-input {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border-hover);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      font-size: 15px;
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      outline: none;
+      margin-bottom: 16px;
+      transition: border-color 0.15s;
+    }
+
+    .text-input:focus { border-color: var(--accent); }
+    .text-input::placeholder { color: var(--text-subtle); }
+
+    .chips-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .chip {
+      padding: 7px 14px;
+      border-radius: 100px;
+      border: 1px solid var(--border-hover);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-muted);
+      cursor: pointer;
+      background: transparent;
+      font-family: 'DM Sans', sans-serif;
+      transition: all 0.15s;
+    }
+
+    .chip:hover { border-color: var(--accent); color: var(--accent); }
+    .chip.selected { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .btn-cancel {
+      flex: 1;
+      padding: 13px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-hover);
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      font-family: 'DM Sans', sans-serif;
+    }
+
+    .btn-save {
+      flex: 2;
+      padding: 13px;
+      border-radius: var(--radius-sm);
+      border: none;
+      background: var(--accent);
+      color: var(--accent-text);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: 'DM Sans', sans-serif;
+      transition: all 0.15s;
+    }
+
+    .btn-save:hover { filter: brightness(1.05); }
+    .btn-save:active { transform: scale(0.98); }
+
+    /* CATEGORY COLORS */
+    .cat-health { --cat: #4fd1c5; }
+    .cat-fitness { --cat: #6eb5ff; }
+    .cat-mindfulness { --cat: #b794f4; }
+    .cat-learning { --cat: #f5a623; }
+    .cat-productivity { --cat: var(--accent); }
+    .cat-other { --cat: #7a7885; }
+
+    .habit-card::before { background: var(--cat, #7a7885); }
+
+    /* TOAST */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: var(--surface2);
+      border: 1px solid var(--border-hover);
+      border-radius: 100px;
+      padding: 10px 20px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text);
+      z-index: 200;
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+      white-space: nowrap;
+    }
+
+    .toast.show { transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 360px) {
+      .stats-grid { grid-template-columns: 1fr 1fr; }
+      .stat-val { font-size: 28px; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="header-top">
+      <div class="app-title">Daily<br><span>Habits.</span></div>
+      <div class="date-pill" id="datePill"></div>
+    </div>
+  </div>
+
+  <!-- STATS -->
+  <div class="stats-grid">
+    <div class="stat-card highlight">
+      <div class="stat-label">Done today</div>
+      <div class="stat-val" id="statDone">0</div>
+      <div class="stat-sub">of <span id="statTotal">0</span> habits</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Completion</div>
+      <div class="stat-val" id="statPct">—</div>
+      <div class="stat-sub">today's rate</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Best streak</div>
+      <div class="stat-val" id="statStreak">0</div>
+      <div class="stat-sub">days running</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">This week</div>
+      <div class="stat-val" id="statWeek">—</div>
+      <div class="stat-sub">avg completion</div>
+    </div>
+  </div>
+
+  <!-- PROGRESS -->
+  <div class="progress-section">
+    <div class="progress-header">
+      <span class="progress-title">Today's progress</span>
+      <span class="progress-count" id="progCount">0 / 0</span>
+    </div>
+    <div class="bar-track">
+      <div class="bar-fill" id="barFill" style="width:0%"></div>
+    </div>
+  </div>
+
+  <!-- WEEK -->
+  <div class="week-section">
+    <div class="section-label">This week</div>
+    <div class="week-grid" id="weekGrid"></div>
+  </div>
+
+  <!-- HABITS -->
+  <div class="habits-section">
+    <div class="habits-header">
+      <div class="section-label" style="margin-bottom:0">Habits</div>
+      <button class="add-btn" onclick="openModal()">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><line x1="7" y1="1" x2="7" y2="13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="1" y1="7" x2="13" y2="7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        Add habit
+      </button>
+    </div>
+    <div class="habits-list" id="habitsList"></div>
+    <div class="empty-state" id="emptyState" style="display:none">
+      <div class="empty-icon">○</div>
+      <div class="empty-title">No habits yet</div>
+      <div class="empty-sub">Tap "Add habit" to start your streak</div>
+    </div>
+  </div>
+
+</div>
+
+<!-- MODAL -->
+<div class="modal-backdrop" id="modal" onclick="handleBackdropClick(event)">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title">New habit</div>
+
+    <div class="field-label">Name</div>
+    <input class="text-input" id="habitName" placeholder="e.g. Drink 2L of water" maxlength="60" />
+
+    <div class="field-label">Category</div>
+    <div class="chips-row" id="catChips">
+      <button class="chip selected" data-val="health" onclick="selectChip('cat', this)">Health</button>
+      <button class="chip" data-val="fitness" onclick="selectChip('cat', this)">Fitness</button>
+      <button class="chip" data-val="mindfulness" onclick="selectChip('cat', this)">Mindfulness</button>
+      <button class="chip" data-val="learning" onclick="selectChip('cat', this)">Learning</button>
+      <button class="chip" data-val="productivity" onclick="selectChip('cat', this)">Productivity</button>
+      <button class="chip" data-val="other" onclick="selectChip('cat', this)">Other</button>
+    </div>
+
+    <div class="field-label">Time of day</div>
+    <div class="chips-row" id="timeChips">
+      <button class="chip selected" data-val="morning" onclick="selectChip('time', this)">Morning</button>
+      <button class="chip" data-val="afternoon" onclick="selectChip('time', this)">Afternoon</button>
+      <button class="chip" data-val="evening" onclick="selectChip('time', this)">Evening</button>
+      <button class="chip" data-val="anytime" onclick="selectChip('time', this)">Anytime</button>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-save" onclick="addHabit()">Save habit</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const CAT_COLORS = { health:'var(--teal)', fitness:'var(--blue)', mindfulness:'var(--purple)', learning:'var(--amber)', productivity:'var(--accent)', other:'var(--text-muted)' };
+
+  let state = { habits: [], log: {} };
+  try { const s = localStorage.getItem('habits_v2'); if(s) state = JSON.parse(s); } catch(e){}
+
+  let selCat = 'health', selTime = 'morning';
+
+  function save() { try { localStorage.setItem('habits_v2', JSON.stringify(state)); } catch(e){} }
+
+  function todayKey() {
+    const d = new Date();
+    return d.getFullYear() + '-' + (d.getMonth()+1) + '-' + d.getDate();
+  }
+
+  function dateKey(d) {
+    return d.getFullYear() + '-' + (d.getMonth()+1) + '-' + d.getDate();
+  }
+
+  function isDone(id, key) { return !!(state.log[key] && state.log[key][id]); }
+
+  function streak(id) {
+    let count = 0;
+    const today = new Date();
+    for (let i = 1; i <= 365; i++) {
+      const d = new Date(today); d.setDate(d.getDate() - i);
+      if (isDone(id, dateKey(d))) count++; else break;
+    }
+    return count;
+  }
+
+  function toggle(id) {
+    const key = todayKey();
+    if (!state.log[key]) state.log[key] = {};
+    const nowDone = !state.log[key][id];
+    state.log[key][id] = nowDone;
+    if (!nowDone) delete state.log[key][id];
+    save(); render();
+    const h = state.habits.find(x => x.id === id);
+    if (h) showToast(nowDone ? '✓ ' + h.name : h.name + ' unchecked');
+  }
+
+  function deleteHabit(id) {
+    state.habits = state.habits.filter(h => h.id !== id);
+    save(); render();
+  }
+
+  function render() {
+    const today = new Date();
+    document.getElementById('datePill').textContent = today.toLocaleDateString('en-US', { weekday:'short', month:'short', day:'numeric' });
+
+    const key = todayKey();
+    const habits = state.habits;
+    const done = habits.filter(h => isDone(h.id, key)).length;
+    const total = habits.length;
+    const pct = total ? Math.round(done / total * 100) : 0;
+
+    document.getElementById('statDone').textContent = done;
+    document.getElementById('statTotal').textContent = total;
+    document.getElementById('statPct').textContent = total ? pct + '%' : '—';
+    document.getElementById('progCount').textContent = done + ' / ' + total;
+    document.getElementById('barFill').style.width = pct + '%';
+
+    const bestStreak = habits.reduce((m, h) => Math.max(m, streak(h.id)), 0);
+    document.getElementById('statStreak').textContent = bestStreak;
+
+    // Week grid
+    const wkeys = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(today); d.setDate(d.getDate() - i);
+      wkeys.push({ key: dateKey(d), day: d });
+    }
+
+    const weekPcts = wkeys.map(({ key: k }) => {
+      if (!total) return 0;
+      const d = habits.filter(h => isDone(h.id, k)).length;
+      return Math.round(d / total * 100);
+    });
+    const avgWeek = weekPcts.length ? Math.round(weekPcts.reduce((a,b) => a+b, 0) / weekPcts.length) : 0;
+    document.getElementById('statWeek').textContent = total ? avgWeek + '%' : '—';
+
+    const weekEl = document.getElementById('weekGrid');
+    weekEl.innerHTML = wkeys.map(({ key: k, day: d }, i) => {
+      const isToday = k === key;
+      const p = weekPcts[i];
+      const pipClass = p === 100 ? 'full' : p >= 60 ? 'high' : p >= 20 ? 'mid' : '';
+      const label = total ? (p === 100 ? '✓' : habits.filter(h => isDone(h.id,k)).length + '') : '·';
+      return `<div class="week-day ${isToday ? 'today' : ''}">
+        <div class="week-day-name">${DAYS[d.getDay()]}</div>
+        <div class="week-pip ${pipClass}">${label}</div>
+      </div>`;
+    }).join('');
+
+    // Habits list
+    const list = document.getElementById('habitsList');
+    const empty = document.getElementById('emptyState');
+
+    if (!habits.length) {
+      list.innerHTML = '';
+      empty.style.display = 'block';
+      return;
+    }
+    empty.style.display = 'none';
+
+    list.innerHTML = habits.map(h => {
+      const d = isDone(h.id, key);
+      const s = streak(h.id);
+      return `<div class="habit-card ${d ? 'done' : ''} cat-${h.category}" onclick="toggle('${h.id}')">
+        <div class="check-btn">
+          <svg class="check-svg" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="${'#1a2a00'}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6 5,9 10,3"/></svg>
+        </div>
+        <div class="habit-body">
+          <div class="habit-name">${h.name}</div>
+          <div class="habit-meta"><span>${h.category}</span><span>·</span><span>${h.time}</span></div>
+        </div>
+        <div class="habit-right">
+          ${s > 0 ? `<div class="streak-badge">${s}d 🔥</div>` : ''}
+          <button class="del-btn" onclick="event.stopPropagation();deleteHabit('${h.id}')" title="Delete">×</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  function selectChip(type, el) {
+    const group = type === 'cat' ? 'catChips' : 'timeChips';
+    document.querySelectorAll('#' + group + ' .chip').forEach(c => c.classList.remove('selected'));
+    el.classList.add('selected');
+    if (type === 'cat') selCat = el.dataset.val;
+    else selTime = el.dataset.val;
+  }
+
+  function openModal() {
+    document.getElementById('modal').classList.add('open');
+    setTimeout(() => document.getElementById('habitName').focus(), 300);
+  }
+
+  function closeModal() {
+    document.getElementById('modal').classList.remove('open');
+    document.getElementById('habitName').value = '';
+    selCat = 'health'; selTime = 'morning';
+    document.querySelectorAll('.chips-row .chip').forEach(c => c.classList.remove('selected'));
+    document.querySelector('#catChips .chip[data-val="health"]').classList.add('selected');
+    document.querySelector('#timeChips .chip[data-val="morning"]').classList.add('selected');
+  }
+
+  function handleBackdropClick(e) { if (e.target === e.currentTarget) closeModal(); }
+
+  function addHabit() {
+    const name = document.getElementById('habitName').value.trim();
+    if (!name) { document.getElementById('habitName').focus(); return; }
+    state.habits.push({ id: Date.now() + '', name, category: selCat, time: selTime });
+    save(); closeModal(); render();
+    showToast('Habit added!');
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  document.getElementById('habitName').addEventListener('keydown', e => { if (e.key === 'Enter') addHabit(); });
+
+  render();
+</script>
+</body>
+</html>
